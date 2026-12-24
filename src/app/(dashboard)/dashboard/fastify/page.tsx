@@ -1,0 +1,209 @@
+"use client";
+
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { apiFetch } from "@/lib/api";
+import { useQuery } from "@tanstack/react-query";
+import { format, parseISO } from "date-fns";
+
+// --------- TYPES ---------
+// interface ArticleResponseFromFastify {
+//   ok: boolean;
+//   message: string;
+//   data: Data;
+// }
+
+interface ArticleResponseFromFastify {
+  articles: Article[];
+  user: User;
+}
+
+interface Article {
+  id: string;
+  title: string;
+  content: string;
+  publishedAt: string;
+  meta: Meta;
+  isActive: boolean;
+  userId: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+interface Meta {
+  test: string;
+}
+
+interface User {
+  id: string;
+  name: string;
+  email: string;
+  role: string;
+  isActive: boolean;
+  lastLogin: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+// --------- HOOKS AND FETCHER ---------
+const fetchArticlesFromFastify = () => {
+  return apiFetch<ArticleResponseFromFastify>("/api/articles/all", {
+    method: "GET",
+  });
+};
+
+const useFetchArticlesFromFastify = () => {
+  return useQuery({
+    queryKey: ["send-req-to-fastify"],
+    queryFn: async () => (await fetchArticlesFromFastify()).data!,
+  });
+};
+
+// --------- HELPER COMPOENNT ---------
+interface TableSkeletonProps {
+  rows?: number;
+  columns?: number;
+}
+
+export function TableSkeleton({ rows = 5, columns = 4 }: TableSkeletonProps) {
+  return (
+    <div className="w-full space-y-4">
+      {/* Table Header */}
+      <div className="flex items-center gap-4 rounded-lg border bg-muted/30 px-4 py-3">
+        {Array.from({ length: columns }).map((_, i) => (
+          <div key={i} className="flex-1">
+            <Skeleton className="h-3 w-2/5 rounded-full" />
+          </div>
+        ))}
+      </div>
+
+      {/* Table Rows */}
+      <div className="divide-y rounded-xl border bg-card">
+        {Array.from({ length: rows }).map((_, i) => (
+          <div key={i} className="flex items-center gap-4 px-4 py-4">
+            {Array.from({ length: columns }).map((_, j) => (
+              <div key={j} className="flex flex-1 items-center gap-3">
+                {j === 0 && (
+                  <Skeleton className="size-9 shrink-0 rounded-full" />
+                )}
+
+                <div className="flex-1 space-y-2">
+                  <Skeleton
+                    className={`h-3 rounded-full ${
+                      j === 0 ? "w-3/4" : "w-2/3"
+                    }`}
+                  />
+                  {j === 0 && <Skeleton className="h-2.5 w-1/2 rounded-full" />}
+                </div>
+              </div>
+            ))}
+
+            <Skeleton className="size-8 shrink-0 rounded-md" />
+          </div>
+        ))}
+      </div>
+
+      {/* Pagination */}
+      <div className="flex items-center justify-between pt-1">
+        <Skeleton className="h-3 w-32 rounded-full" />
+
+        <div className="flex gap-2">
+          {Array.from({ length: 3 }).map((_, i) => (
+            <Skeleton key={i} className="size-8 rounded-md" />
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// --------- PAGE COMPOENNT ---------
+export default function FastifyPage() {
+  const { data: articlesData, isLoading: fastifyArticlesLoading } =
+    useFetchArticlesFromFastify();
+
+  return (
+    <section>
+      {/* {articlesData?.articles && articlesData.articles.length > 0 ? (
+        <div>hllo</div>
+      ) : (
+        <div>No data</div>
+      )} */}
+
+      <Card className="border-border/70 shadow-none scroll-mt-20">
+        <CardHeader>
+          <CardTitle>Article From Fastify</CardTitle>
+          <CardDescription className="flex flex-col gap-1">
+            <p>Mooderiat articles ba backend fastify va front next js.</p>
+            <p className="dark:text-neutral-400/90">
+              I Love Go(Golang) and TypeScript.
+            </p>
+          </CardDescription>
+        </CardHeader>
+
+        <CardContent>
+          {fastifyArticlesLoading ? (
+            <div className="space-y-3">
+              {/* {Array.from({ length: 5 }).map((_, i) => (
+                <Skeleton key={i} className="h-10 w-full" />
+              ))} */}
+              <TableSkeleton />
+            </div>
+          ) : articlesData?.articles.length === 0 ? (
+            <div className="border border-rose-500/50 px-6 py-4 rounded-lg bg-rose-700/10">
+              <p>No data</p>
+            </div>
+          ) : (
+            <>
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Title</TableHead>
+                    <TableHead>Content</TableHead>
+                    <TableHead className="hidden md:table-cell">
+                      Published At
+                    </TableHead>
+                    <TableHead>Is Active</TableHead>
+                    <TableHead className="text-right">Actions</TableHead>
+                  </TableRow>
+                </TableHeader>
+
+                <TableBody>
+                  {articlesData?.articles.map((article) => (
+                    <TableRow key={article.id}>
+                      <TableCell className="font-medium">
+                        {article.title}
+                      </TableCell>
+                      <TableCell>{article.content}</TableCell>
+                      <TableCell className="hidden text-muted-foreground md:table-cell">
+                        {format(parseISO(article.publishedAt), "MMM d, HH:mm")}
+                      </TableCell>
+                      <TableCell>{article.isActive}</TableCell>
+                      <TableCell className="text-right">
+                        <p>Actions</p>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </>
+          )}
+        </CardContent>
+      </Card>
+    </section>
+  );
+}

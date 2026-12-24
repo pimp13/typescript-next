@@ -98,7 +98,10 @@ export function RecentOrdersTable({ status, search }: RecentOrdersTableProps) {
                     </div>
                   </TableCell>
                   <TableCell>
-                    <Badge variant={statusVariant[order.status]} className="capitalize">
+                    <Badge
+                      variant={statusVariant[order.status]}
+                      className="capitalize"
+                    >
                       {order.status}
                     </Badge>
                   </TableCell>

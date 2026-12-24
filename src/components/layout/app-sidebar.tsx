@@ -60,6 +60,11 @@ export function AppSidebar() {
             label: "Articles",
             icon: BookIcon,
           },
+          {
+            href: "/dashboard/fastify",
+            label: "Fastify",
+            icon: BookIcon,
+          },
         ]
       : []),
     ...(isSuperAdmin
@@ -101,7 +106,9 @@ export function AppSidebar() {
             <LifeBuoyIcon className="size-4" />
           </span>
           <span className="flex flex-col group-data-[collapsible=icon]:hidden">
-            <span className="text-sm font-semibold tracking-tight">Funlife</span>
+            <span className="text-sm font-semibold tracking-tight">
+              Funlife
+            </span>
             <span className="text-xs text-muted-foreground">Chan + Ops</span>
           </span>
         </Link>
