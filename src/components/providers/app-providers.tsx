@@ -11,7 +11,12 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
       <QueryProvider>
         <TooltipProvider delay={200}>
           {children}
-          <Toaster richColors position="top-center" />
+          <Toaster
+            richColors
+            position="top-center"
+            // closeButton
+            duration={4000}
+          />
         </TooltipProvider>
       </QueryProvider>
     </ThemeProvider>
