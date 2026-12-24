@@ -21,7 +21,7 @@ import {
 } from "@/components/ui/table";
 import { apiFetch } from "@/lib/api";
 import { cn, truncateText } from "@/lib/utils";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { format, parseISO } from "date-fns";
 
 // --------- TYPES ---------
@@ -63,6 +63,11 @@ interface User {
   updatedAt: string;
 }
 
+interface UpdateArticleStatusPayload {
+  id: string;
+  isActive: boolean;
+}
+
 // --------- HOOKS AND FETCHER ---------
 const fetchArticlesFromFastify = () => {
   return apiFetch<ArticleResponseFromFastify>("/api/articles/all", {
@@ -70,10 +75,68 @@ const fetchArticlesFromFastify = () => {
   });
 };
 
+const ARTICLES_QUERY_KEY = ["send-req-to-fastify"];
 const useFetchArticlesFromFastify = () => {
   return useQuery({
-    queryKey: ["send-req-to-fastify"],
+    queryKey: ARTICLES_QUERY_KEY,
     queryFn: async () => (await fetchArticlesFromFastify()).data!,
+  });
+};
+
+const updateArticleStatus = ({ id, isActive }: UpdateArticleStatusPayload) => {
+  return apiFetch(`/api/articles/${id}/status`, {
+    method: "PATCH",
+    body: JSON.stringify({ isActive }),
+  });
+};
+
+const useUpdateArticleStatus = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: updateArticleStatus,
+
+    // Optimistic Update
+    onMutate: async ({ id, isActive }) => {
+      await queryClient.cancelQueries({
+        queryKey: ARTICLES_QUERY_KEY,
+      });
+
+      const previousData =
+        queryClient.getQueryData<ArticleResponseFromFastify>(
+          ARTICLES_QUERY_KEY,
+        );
+
+      queryClient.setQueryData<ArticleResponseFromFastify>(
+        ARTICLES_QUERY_KEY,
+        (oldData: ArticleResponseFromFastify) => {
+          if (!oldData) return oldData;
+
+          return {
+            ...oldData,
+            articles: oldData.articles.map((article) =>
+              article.id === id ? { ...article, isActive } : article,
+            ),
+          };
+        },
+      );
+
+      return { previousData };
+    },
+
+    // Rollback if request fails
+    onError: (_error, _variables, context) => {
+      if (context?.previousData) {
+        queryClient.setQueryData(ARTICLES_QUERY_KEY, context.previousData);
+      }
+    },
+
+    // Sync with server
+    onSettled: () => {
+      queryClient.invalidateQueries({
+        queryKey: ARTICLES_QUERY_KEY,
+      });
+    },
   });
 };
 
@@ -140,6 +203,8 @@ export default function FastifyPage() {
   const { data: articlesData, isLoading: fastifyArticlesLoading } =
     useFetchArticlesFromFastify();
 
+  const updateStatusMutation = useUpdateArticleStatus();
+
   return (
     <section>
       {/* {articlesData?.articles && articlesData.articles.length > 0 ? (
@@ -192,40 +257,27 @@ export default function FastifyPage() {
                       <TableCell className="font-medium">
                         {article.title}
                       </TableCell>
+
                       <TableCell>{truncateText(article.content)}</TableCell>
+
                       <TableCell className="hidden text-muted-foreground md:table-cell">
                         {format(parseISO(article.publishedAt), "MMM d, HH:mm")}
                       </TableCell>
-                      {/* <TableCell>
-                        <div className="flex items-center gap-2.5">
-                          <Checkbox
-                            id={`article-${article.id}`}
-                            checked={article.isActive}
-                            onCheckedChange={(checked) => {
-                              // Update article status
-                            }}
-                            className="size-4"
-                          />
 
-                          <label
-                            htmlFor={`article-${article.id}`}
-                            className={`text-sm font-medium cursor-pointer ${
-                              article.isActive
-                                ? "text-emerald-600 dark:text-emerald-400"
-                                : "text-muted-foreground"
-                            }`}
-                          >
-                            {article.isActive ? "Active" : "Inactive"}
-                          </label>
-                        </div>
-                      </TableCell> */}
                       <TableCell>
                         <div className="flex items-center gap-3">
                           <Switch
                             id={`article-${article.id}`}
                             checked={article.isActive}
+                            disabled={
+                              updateStatusMutation.isPending &&
+                              updateStatusMutation.variables?.id === article.id
+                            }
                             onCheckedChange={(checked) => {
-                              // Update article status
+                              updateStatusMutation.mutate({
+                                id: article.id,
+                                isActive: checked,
+                              });
                             }}
                             className="data-[state=checked]:bg-emerald-500 cursor-pointer"
                           />
@@ -243,6 +295,7 @@ export default function FastifyPage() {
                           </label>
                         </div>
                       </TableCell>
+
                       <TableCell className="text-right">
                         <p>Actions</p>
                       </TableCell>
