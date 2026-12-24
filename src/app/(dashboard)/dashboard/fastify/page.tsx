@@ -1,5 +1,6 @@
 "use client";
 
+import { Badge } from "@/components/ui/badge";
 import {
   Card,
   CardContent,
@@ -7,7 +8,9 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Switch } from "@/components/ui/switch";
 import {
   Table,
   TableBody,
@@ -17,6 +20,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { apiFetch } from "@/lib/api";
+import { cn, truncateText } from "@/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import { format, parseISO } from "date-fns";
 
@@ -188,11 +192,57 @@ export default function FastifyPage() {
                       <TableCell className="font-medium">
                         {article.title}
                       </TableCell>
-                      <TableCell>{article.content}</TableCell>
+                      <TableCell>{truncateText(article.content)}</TableCell>
                       <TableCell className="hidden text-muted-foreground md:table-cell">
                         {format(parseISO(article.publishedAt), "MMM d, HH:mm")}
                       </TableCell>
-                      <TableCell>{article.isActive}</TableCell>
+                      {/* <TableCell>
+                        <div className="flex items-center gap-2.5">
+                          <Checkbox
+                            id={`article-${article.id}`}
+                            checked={article.isActive}
+                            onCheckedChange={(checked) => {
+                              // Update article status
+                            }}
+                            className="size-4"
+                          />
+
+                          <label
+                            htmlFor={`article-${article.id}`}
+                            className={`text-sm font-medium cursor-pointer ${
+                              article.isActive
+                                ? "text-emerald-600 dark:text-emerald-400"
+                                : "text-muted-foreground"
+                            }`}
+                          >
+                            {article.isActive ? "Active" : "Inactive"}
+                          </label>
+                        </div>
+                      </TableCell> */}
+                      <TableCell>
+                        <div className="flex items-center gap-3">
+                          <Switch
+                            id={`article-${article.id}`}
+                            checked={article.isActive}
+                            onCheckedChange={(checked) => {
+                              // Update article status
+                            }}
+                            className="data-[state=checked]:bg-emerald-500 cursor-pointer"
+                          />
+
+                          <label
+                            htmlFor={`article-${article.id}`}
+                            className={cn(
+                              "cursor-pointer text-sm font-semibold",
+                              article.isActive
+                                ? "text-emerald-600 dark:text-emerald-400"
+                                : "text-muted-foreground",
+                            )}
+                          >
+                            {article.isActive ? "Active" : "Inactive"}
+                          </label>
+                        </div>
+                      </TableCell>
                       <TableCell className="text-right">
                         <p>Actions</p>
                       </TableCell>
