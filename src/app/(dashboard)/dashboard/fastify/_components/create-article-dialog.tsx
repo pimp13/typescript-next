@@ -17,6 +17,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
+import { RichTextEditor } from "@/components/editor";
 
 // --------- SCHEMA ---------
 
@@ -122,7 +123,7 @@ export function CreateArticleDialog({
 
         {/* Content */}
         <div className="grid gap-2">
-          <Label htmlFor="article-content">Content</Label>
+          {/* <Label htmlFor="article-content">Content</Label>
 
           <Textarea
             id="article-content"
@@ -131,6 +132,24 @@ export function CreateArticleDialog({
             disabled={pending}
             className="resize-y"
             {...form.register("content")}
+          /> */}
+
+          <Label htmlFor="article-content-editor">Content</Label>
+          <Controller
+            control={form.control}
+            name="content"
+            render={({ field }) => (
+              <RichTextEditor
+                id="article-content-editor"
+                value={field.value}
+                onChange={field.onChange}
+                onBlur={field.onBlur}
+                placeholder="Write the article body…"
+                minHeight="16rem"
+                aria-invalid={Boolean(form.formState.errors.content)}
+                disabled={pending}
+              />
+            )}
           />
 
           {form.formState.errors.content && (

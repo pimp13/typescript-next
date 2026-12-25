@@ -37,6 +37,7 @@ import {
   type CreateArticleFormValues,
 } from "./_components/create-article-dialog";
 import { useState } from "react";
+import { Label } from "@/components/ui/label";
 
 // --------- TYPES ---------
 // interface ArticleResponseFromFastify {
@@ -473,7 +474,7 @@ export default function FastifyPage() {
                             className="data-[state=checked]:bg-emerald-500 cursor-pointer"
                           />
 
-                          <label
+                          <Label
                             htmlFor={`article-${article.id}`}
                             className={cn(
                               "cursor-pointer text-sm font-semibold",
@@ -483,7 +484,7 @@ export default function FastifyPage() {
                             )}
                           >
                             {article.isActive ? "Active" : "Inactive"}
-                          </label>
+                          </Label>
                         </div>
                       </TableCell>
 
