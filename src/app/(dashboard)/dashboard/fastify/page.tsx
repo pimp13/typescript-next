@@ -30,8 +30,13 @@ import { apiFetch } from "@/lib/api";
 import { cn, truncateText } from "@/lib/utils";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { format, parseISO } from "date-fns";
-import { BellIcon, FileXCorner, RefreshCcwIcon } from "lucide-react";
+import { FileXCorner, RefreshCcwIcon, PlusIcon } from "lucide-react";
 import { toast } from "sonner";
+import {
+  CreateArticleDialog,
+  type CreateArticleFormValues,
+} from "./_components/create-article-dialog";
+import { useState } from "react";
 
 // --------- TYPES ---------
 // interface ArticleResponseFromFastify {
@@ -84,6 +89,13 @@ const fetchArticlesFromFastify = () => {
   });
 };
 
+const createArticle = (body: CreateArticleFormValues) => {
+  return apiFetch("/api/articles/create", {
+    method: "POST",
+    body: JSON.stringify(body),
+  });
+};
+
 const ARTICLES_QUERY_KEY = ["send-req-to-fastify"];
 const useFetchArticlesFromFastify = () => {
   return useQuery({
@@ -96,6 +108,22 @@ const updateArticleStatus = ({ id, isActive }: UpdateArticleStatusPayload) => {
   return apiFetch(`/api/articles/${id}/status`, {
     method: "PATCH",
     body: JSON.stringify({ isActive }),
+  });
+};
+
+const useCreateArticle = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: createArticle,
+    onSuccess: (res) => {
+      toast.success(res.message || "Article created successfully!");
+      queryClient.invalidateQueries({
+        queryKey: ARTICLES_QUERY_KEY,
+      });
+    },
+    onError: (error) => {
+      toast.error(error.message || "Failed to create article!");
+    },
   });
 };
 
@@ -301,6 +329,10 @@ export default function FastifyPage() {
 
   const updateStatusMutation = useUpdateArticleStatus();
 
+  const [createDialogOpen, setCreateDialogOpen] = useState<boolean>(false);
+
+  const createArticleMutation = useCreateArticle();
+
   return (
     <section>
       <Card className="border-border/70 shadow-none scroll-mt-20">
@@ -312,6 +344,46 @@ export default function FastifyPage() {
               I Love Go(Golang) and TypeScript.
             </p>
           </CardDescription>
+
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <div className="space-y-1">
+              <h3 className="text-sm font-semibold">Articles</h3>
+              <p className="text-xs text-muted-foreground">
+                Manage and create your articles.
+              </p>
+            </div>
+
+            <div className="flex items-center gap-2">
+              {/* Refresh */}
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => refetchArticlesFromFastify()}
+                disabled={isRefetchArticleFromFastify}
+                className="gap-2 cursor-pointer disabled:cursor-not-allowed"
+              >
+                <RefreshCcwIcon
+                  className={cn(
+                    "size-4",
+                    isRefetchArticleFromFastify && "animate-spin",
+                  )}
+                />
+                Refresh
+              </Button>
+
+              {/* Create Article */}
+              <Button
+                type="button"
+                size="sm"
+                onClick={() => setCreateDialogOpen(true)}
+                className="gap-2 cursor-pointer"
+              >
+                <PlusIcon className="size-4" />
+                Create article
+              </Button>
+            </div>
+          </div>
         </CardHeader>
 
         <CardContent>
@@ -416,7 +488,9 @@ export default function FastifyPage() {
                       </TableCell>
 
                       <TableCell className="text-right">
-                        <p>Actions</p>
+                        <div>
+                          <Button>Delete</Button>
+                        </div>
                       </TableCell>
                     </TableRow>
                   ))}
@@ -426,94 +500,19 @@ export default function FastifyPage() {
           </section>
         </CardContent>
       </Card>
+
+      <CreateArticleDialog
+        open={createDialogOpen}
+        onOpenChange={setCreateDialogOpen}
+        pending={createArticleMutation.isPending}
+        onSubmit={(values) => {
+          createArticleMutation.mutate(values, {
+            onSuccess: () => {
+              setCreateDialogOpen(false);
+            },
+          });
+        }}
+      />
     </section>
   );
 }
-/*
-{fastifyArticlesLoading ? (
-  <div className="space-y-3">
-    <TableSkeleton />
-  </div>
-) : articlesData?.articles.length === 0 ? (
-  <EmptyArticleSection
-    isRefetching={isRefetchArticleFromFastify}
-    refetchAction={refetchArticlesFromFastify}
-  />
-) : (
-  <Table>
-    <TableHeader>
-      <TableRow>
-        <TableHead>Title</TableHead>
-        <TableHead>Content</TableHead>
-        <TableHead className="hidden md:table-cell">
-          Published At
-        </TableHead>
-        <TableHead>Is Active</TableHead>
-        <TableHead className="text-right">Actions</TableHead>
-      </TableRow>
-    </TableHeader>
-
-    <TableBody>
-      {articlesData?.articles.map((article) => (
-        <TableRow key={article.id}>
-          <TableCell className="font-medium">{article.title}</TableCell>
-
-          <TableCell>{truncateText(article.content)}</TableCell>
-
-          <TableCell className="hidden text-muted-foreground md:table-cell">
-            {format(parseISO(article.publishedAt), "MMM d, HH:mm")}
-          </TableCell>
-
-          <TableCell>
-            <div className="flex items-center gap-3">
-              <Switch
-                id={`article-${article.id}`}
-                checked={article.isActive}
-                disabled={
-                  updateStatusMutation.isPending &&
-                  updateStatusMutation.variables?.id === article.id
-                }
-                onCheckedChange={(checked) => {
-                  updateStatusMutation.mutate(
-                    {
-                      id: article.id,
-                      isActive: checked,
-                    },
-                    {
-                      onSuccess: (res) => {
-                        toast.success(
-                          res.message || "Successfully saved!",
-                        );
-                      },
-                      onError: (res) => {
-                        toast.success(res.message || "Failed saved!");
-                      },
-                    },
-                  );
-                }}
-                className="data-[state=checked]:bg-emerald-500 cursor-pointer"
-              />
-
-              <label
-                htmlFor={`article-${article.id}`}
-                className={cn(
-                  "cursor-pointer text-sm font-semibold",
-                  article.isActive
-                    ? "text-emerald-600 dark:text-emerald-400"
-                    : "text-muted-foreground",
-                )}
-              >
-                {article.isActive ? "Active" : "Inactive"}
-              </label>
-            </div>
-          </TableCell>
-
-          <TableCell className="text-right">
-            <p>Actions</p>
-          </TableCell>
-        </TableRow>
-      ))}
-    </TableBody>
-  </Table>
-)}
-*/
