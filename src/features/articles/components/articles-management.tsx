@@ -99,17 +99,15 @@ export function ArticlesManagement() {
   }, [error, isError, router]);
 
   useEffect(() => {
-    if (
-      !isAuthLoading &&
-      currentUser &&
-      !adminRoles.has(currentUser.role)
-    ) {
+    if (!isAuthLoading && currentUser && !adminRoles.has(currentUser.role)) {
       router.replace("/dashboard");
     }
   }, [currentUser, isAuthLoading, router]);
 
   const articles = articlesQuery.data ?? [];
-  const publishedCount = articles.filter((a) => a.status === "published").length;
+  const publishedCount = articles.filter(
+    (a) => a.status === "published",
+  ).length;
   const draftCount = articles.filter((a) => a.status === "draft").length;
 
   if (isAuthLoading || !currentUser) {
