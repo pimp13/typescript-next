@@ -1,0 +1,19 @@
+name: next-app
+
+services:
+  frontend:
+    image: next-app
+
+    init: true
+
+    restart: unless-stopped
+
+    ports:
+      - "3000:3000"
+
+    networks:
+      - app-network
+
+networks:
+  app-network:
+    driver: bridge
